@@ -23,3 +23,8 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+# Server runtime logs
+server/server.log
+server/*.log.err
+

@@ -12,7 +12,9 @@ USTC Lib · Han · 查收查引辅助工具
 ├── .github/workflows/     # pages.yml 自动部署 + test.yml 自动测试
 ├── tests/                 # run.py 单元测试 + CHECKLIST.md 手动清单
 ├── docs/case-notes/       # 工作案例笔记（论文/参赛素材）
-└── server/                # Python Flask 备选版（serve 根目录 index.html）
+├── docs/DEPLOY-INTRA.md   # 内网服务器部署与运维说明
+├── docs/TEACHER-GUIDE.md  # 给老师的访问指引
+└── server/                # Python Flask 服务（内网部署用，serve 根目录 index.html）
 ```
 
 ## 核心功能
