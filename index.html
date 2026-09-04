@@ -796,7 +796,7 @@ async function lookupDOI(title){
   if(DOI_CACHE[key])return JSON.parse(JSON.stringify(DOI_CACHE[key])); // 深拷贝防调用方改坏缓存
 
   var res={query_title:title,doi:null,matched_title:null,confidence:0,confidence_level:'低',error:null,is_found:false,journal:null,year:null,modified:[]};
-  var url='https://api.crossref.org/works?query.title='+encodeURIComponent(title)+'&rows=5';
+  var url='https://api.crossref.org/works?query.title='+encodeURIComponent(title)+'&rows=5&mailto='+encodeURIComponent('weichaohan@ustc.edu.cn');
   for(var attempt=0;attempt<2;attempt++){
     try{
       var resp=await fetch(url);
