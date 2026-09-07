@@ -2,19 +2,19 @@
 
 USTC Lib · Han · 查收查引辅助工具
 
-纯静态 SPA，GitHub Pages 部署。输入文章标题（粘贴或上传文件）→ AI 提取标题 → Crossref 查 DOI → 复制导出。
+纯静态 SPA，双部署：GitHub Pages（公网演示，无 key）+ 内网 Flask（正式使用，key 在服务端）。输入文章标题（粘贴或上传文件）→ AI 提取标题 → Crossref 查 DOI → 复制导出。
 
 ## 项目结构
 
 ```
-├── index.html             # 完整 SPA（唯一前端，Flask 也直接 serve 它）
-├── config.example.js      # 部署时 Actions 从 Secrets 注入 config.js
+├── index.html             # 完整 SPA（唯一前端，两种部署共用）
+├── config.example.js      # Pages 版 config.js 模板（无 key）
 ├── .github/workflows/     # pages.yml 自动部署 + test.yml 自动测试
 ├── tests/                 # run.py 单元测试 + CHECKLIST.md 手动清单
 ├── docs/case-notes/       # 工作案例笔记（论文/参赛素材）
 ├── docs/DEPLOY-INTRA.md   # 内网服务器部署与运维说明
 ├── docs/TEACHER-GUIDE.md  # 给老师的访问指引
-└── server/                # Python Flask 服务（内网部署用，serve 根目录 index.html）
+└── server/                # Python Flask（内网部署，key 在 server/.env）
 ```
 
 ## 核心功能
@@ -40,9 +40,12 @@ USTC Lib · Han · 查收查引辅助工具
 
 ## 配置
 
-三层优先级：前端高级设置 > GitHub Secrets > 代码默认
+Key 优先级：前端高级设置（用户自填） > 后台默认（内网 `server/.env`） > 代码默认值
 
-默认：`https://api.deepseek.com/v1/chat/completions` / `deepseek-v4-flash`
+- **内网版**：`server/.env` 配 key，Flask 的 `/config.js` 返回 `serverProxy: true`，前端智能解析走 `/api/parse-llm` 服务端代理
+- **Pages 版**：config.js 无 key（workflow 不注入任何 secret），AI 解析需用户自填，基础解析/DOI 查询零配置
+
+默认 API：`https://api.deepseek.com/v1/chat/completions` / `deepseek-v4-flash`
 
 ## 验证
 
@@ -56,4 +59,4 @@ python -m http.server 8080     # 本地预览
 
 - 前端是唯一来源，**不要**再建 server/templates 副本
 - 改 DOI 匹配逻辑后必须跑 `tests/run.py` 并补断言
-- GitHub Pages 公开站点：`config.js` 里的 LLM Key 会被访问者看到（已知问题，方案 B 暂缓）
+- **Pages 部署产物严禁包含真实 key**——公开静态站点上任何 key 都等于公开。默认 key 只配在内网 `server/.env`

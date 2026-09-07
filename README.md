@@ -6,20 +6,18 @@ USTC Lib · Han · 查收查引辅助工具
 
 ## 使用
 
-访问 [GitHub Pages](https://hantongxue9.github.io/title2doi/)，无需安装。
+| 部署 | 地址 | AI 解析 |
+|------|------|--------|
+| **内网版（推荐）** | http://DESKTOP-RMTMNVR:5000 | ✅ 开箱即用（key 在服务端） |
+| GitHub Pages | https://hantongxue9.github.io/title2doi/ | 需在「高级设置」填自己的 key |
+
+两个版本的基础解析与 DOI 查询均零配置可用。
+
+使用流程：
 
 1. 粘贴标题或上传文件 →「解析标题」（或 Ctrl+Enter）
 2. 确认标题列表（可编辑增删）→「批量查询 DOI」
 3. 查看结果，复制高置信度 DOI 或下载 Excel
-
-## 解析模式
-
-| 模式 | 适用场景 |
-|------|---------|
-| 智能解析 (AI) | 作者、标题、期刊混排的引用文本。自动按换行切分后送 LLM 提取标题 |
-| 基础解析 | 每行一个标题的规范文本。上传 Word/Excel 使用此模式 |
-
-输入已是干净标题时自动跳过 AI，零 token 消耗。
 
 ## 置信度
 
@@ -39,41 +37,38 @@ DOI 匹配按标题文本相似度分为两档：
 
 ## 部署
 
-### GitHub Pages（当前）
+### GitHub Pages（公网演示）
 
-仓库配置了 GitHub Actions，push master 自动部署。部署时会从 GitHub Actions Secrets 生成 `config.js`，作为页面默认 LLM 配置：
+push master 自动部署。**部署产物不含任何 API Key**——config.js 只写公共默认值（apiBase/model），不注入 Secrets。
 
-| Secret | 示例 |
-|--------|------|
-| `LLM_API_BASE` | `https://api.deepseek.com/v1/chat/completions` |
-| `LLM_API_KEY` | `sk-...` |
-| `LLM_MODEL` | `deepseek-v4-flash` |
+- 基础解析 + DOI 查询：零配置可用
+- AI 智能解析：用户在页面「高级设置」填自己的 key（存浏览器 localStorage，不公开）
 
-如果需要更换线上默认 Key，请到 GitHub 仓库的 `Settings` → `Secrets and variables` → `Actions` 修改 `LLM_API_KEY`，然后重新触发 Pages 部署（push master 或手动运行 workflow）。
+> 公开静态站点无法安全承载默认 key（任何访问者可见），因此此处刻意不注入。
 
-注意：GitHub Pages 是公开静态站点，部署产物中的 `config.js` 可以被访问者查看。当前方案的优点是打开即用；代价是默认 Key 属于前端公开配置。页面「高级设置」可覆盖默认配置，适合默认 Key 失效或用户希望使用自己的 Key 时使用。
+### 内网服务器（正式使用）
 
-### 本地 Python（备选）
+一台内网机器运行 Flask 服务（`server/` 目录），key 配在服务端 `server/.env`，浏览器经服务端代理调用 LLM，全功能开箱即用。
 
 ```bash
 cd server
 pip install -r requirements.txt
-cp .env.example .env
-python run.py
+cp .env.example .env   # 填入 LLM_API_KEY 等三项
+python run.py          # 或双击 start_server.bat
 ```
 
-本地后端可以在 `server/.env` 中配置：
+启动机制（开机自启、快捷方式位置、日志、常见操作）见 **[docs/DEPLOY-INTRA.md](docs/DEPLOY-INTRA.md)**；给老师的访问指引见 **[docs/TEACHER-GUIDE.md](docs/TEACHER-GUIDE.md)**。
 
-| 变量 | 示例 |
-|------|------|
-| `LLM_API_BASE` | `https://api.deepseek.com/v1/chat/completions` |
-| `LLM_API_KEY` | `sk-...` |
-| `LLM_MODEL` | `deepseek-v4-flash` |
+### Key 配置优先级
+
+```
+前端高级设置（用户自填，存浏览器） > 后台默认（内网 .env，服务端持有） > 代码默认值
+```
 
 ## 测试
 
 ```bash
-# 单元测试（30 项，覆盖核心函数）
+# 单元测试（40 项，覆盖核心函数）
 python tests/run.py
 
 # 手动测试清单
