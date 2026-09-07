@@ -40,6 +40,7 @@ taskkill /F /IM python.exe
 - API：硅基流动（api.siliconflow.cn + deepseek-ai/DeepSeek-V3.2）
 - 防火墙：Python 入站已放行 5000 端口
 - Python 3.7（Anaconda），依赖见 `requirements.txt`
+- LLM 调用链路：Flask 提供 `/config.js`（`serverProxy: true` 标记，不含 key）→ 前端智能解析走 `/api/parse-llm` 服务端代理 → key 只在 `.env`，不落浏览器
 
 ## 注意事项
 
