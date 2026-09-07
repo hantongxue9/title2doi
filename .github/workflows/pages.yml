@@ -23,23 +23,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate default API key
+      - name: Generate public config (no secrets)
         run: |
-          if [ -z "${{ secrets.LLM_API_KEY }}" ]; then
-            echo "LLM_API_KEY is empty or unavailable. Configure it in Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-
-      - name: Inject default config into config.js
-        run: |
+          # 公开站点不注入任何真实 key。
+          # 基础解析 + DOI 查询零配置可用；AI 智能解析需用户在「高级设置」填自己的 key，
+          # 或使用内网部署版（key 由服务端持有）。
           cat > config.js << EOF
           window.T2D_CONFIG = {
-            apiBase: '${{ secrets.LLM_API_BASE }}',
-            apiKey: '${{ secrets.LLM_API_KEY }}',
-            model: '${{ secrets.LLM_MODEL }}'
+            apiBase: 'https://api.deepseek.com/v1/chat/completions',
+            apiKey: '',
+            model: 'deepseek-v4-flash'
           };
           EOF
-          echo "config.js generated"
+          echo "config.js generated (no secrets embedded)"
 
       - name: Setup Pages
         uses: actions/configure-pages@v4

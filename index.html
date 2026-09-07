@@ -96,6 +96,12 @@
   .eng-opt.on{background:var(--surface);color:var(--brand-700);box-shadow:var(--shadow-xs);font-weight:600}
   .eng-tip{font-size:12px;color:var(--text-3)}
 
+  /* key-notice: 后台未配置 key 的提示条 */
+  .key-notice{background:var(--amber-50);border:1px solid #fde68a;border-radius:var(--radius-sm);padding:10px 14px;font-size:12.5px;color:var(--amber-600);line-height:1.6;margin-bottom:16px}
+  .key-notice b{color:var(--amber-600)}
+  .key-notice-link{background:none;border:none;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--amber-600);text-decoration:underline;padding:0;font-family:var(--font)}
+  .key-notice-link:hover{color:var(--amber-500)}
+
   /* settings */
   .set-trigger{font-size:12.5px;font-weight:500;color:var(--text-2);cursor:pointer;background:none;border:1px solid var(--border);padding:5px 14px;border-radius:20px;font-family:var(--font);transition:all .2s;display:flex;align-items:center;gap:6px}
   .set-trigger:hover{background:var(--brand-50);border-color:var(--brand-200);color:var(--brand-700)}
@@ -315,6 +321,10 @@ Smith J, Brown K. A Study on Machine Learning Applications. Journal of AI, 2020,
     <span class="eng-tip" id="engine-desc">使用 AI 自动识别标题，适合作者/标题混排的杂乱文本</span>
   </div>
 
+  <div class="key-notice dn" id="key-notice">
+    <span>⚠ 后台未设置 API Key，AI 智能解析不可用。<b>基础解析与 DOI 查询不受影响</b>。如需 AI 解析，请<button class="key-notice-link" onclick="openSettingsForKey()">配置自己的 Key</button>，或使用内网部署版。</span>
+  </div>
+
   <button class="btn btn-1 btn-lg btn-block" id="btn-parse" onclick="doParse()">解析标题</button>
   <div class="prog-wrap" id="parse-prog">
     <div class="prog-text"><span class="prog-status"><span class="spin"></span><span id="parse-status-text">正在分析文本...</span></span><span class="typing-dots"><span></span><span></span><span></span></span></div>
@@ -449,8 +459,18 @@ function updateConfigStatus(){
   var saved={};
   try{saved=JSON.parse(localStorage.getItem('t2d_cfg')||'{}')}catch(e){}
   var status=$('cfg-status');if(!status)return;
-  if($('cfg-api-key').value.trim()||saved.apiKey){status.textContent='当前使用：本浏览器自定义 API Key。清除后恢复默认配置。';return}
+  var hasLocal=!!($('cfg-api-key').value.trim()||saved.apiKey);
+  var hasAny=hasLocal||!!INJECTED.apiKey||useServerProxy();
+  // 后台与本地均无 key 且无服务端代理时，显示引擎区提示条
+  var notice=$('key-notice');if(notice)notice.classList.toggle('dn',hasAny);
+  if(hasLocal){status.textContent='当前使用：本浏览器自定义 API Key。清除后恢复默认配置。';return}
+  if(useServerProxy()){status.textContent='当前使用：服务器默认 Key（由服务端持有，无需配置）。';return}
   status.textContent=INJECTED.apiKey?'当前使用：部署默认 API Key。':'当前使用：默认配置未包含 API Key，需要在此填写后使用 AI 解析。';
+}
+function openSettingsForKey(){
+  $('set-panel').classList.add('open');
+  $('cfg-api-key').focus();
+  $('set-panel').scrollIntoView({behavior:'smooth',block:'center'});
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -689,6 +709,21 @@ async function llmParse(text, apiBase, apiKey, model){
   return parseNumberedResponse(content, entries.length);
 }
 
+/* 智能解析统一入口：serverProxy 模式走服务端代理（key 在服务端），否则浏览器直连 LLM */
+function useServerProxy(){return !!INJECTED.serverProxy}
+function hasAIReady(){return useServerProxy()||!!getConfig().apiKey}
+async function llmParseSmart(text){
+  if(useServerProxy()){
+    var resp=await fetch('/api/parse-llm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text})});
+    var d=await resp.json();
+    if(!d.ok)throw new Error(d.error||'服务端解析失败');
+    return d.titles;
+  }
+  var cfg=getConfig();
+  if(!cfg.apiKey)throw new Error('未配置 API Key。请点击右上角「高级设置」填写，或切换至「基础解析」。');
+  return llmParse(text,cfg.apiBase,cfg.apiKey,cfg.model);
+}
+
 /* ═══════════════════════════════════════════════════════════
    File Parser
    ═══════════════════════════════════════════════════════════ */
@@ -880,11 +915,10 @@ async function doParse(){
         if(titles.length)showPreview(titles,'文件→智能检测：已是干净标题');else setMsg('parse-msg','err','未能解析出标题')
       }else if(isLLM){
         updateProgress('parse-bar-fill','parse-status-text',50,'正在调用 AI...');
-        var cfg=getConfig();
-        if(!cfg.apiKey){stopProgress('parse-prog','parse-bar-fill');btn.disabled=false;btn.innerHTML='解析标题';setMsg('parse-msg','err','未配置 API Key。请在右上角「高级设置」中填写，或切换至「基础解析」。');return}
+        if(!hasAIReady()){stopProgress('parse-prog','parse-bar-fill');btn.disabled=false;btn.innerHTML='解析标题';setMsg('parse-msg','err','未配置 API Key。请在右上角「高级设置」中填写，或切换至「基础解析」。');return}
         startParseAnim('parse-status-text');
         try{
-          var titles=await llmParse(rawText,cfg.apiBase,cfg.apiKey,cfg.model);
+          var titles=await llmParseSmart(rawText);
           stopParseAnim();updateProgress('parse-bar-fill','parse-status-text',100,'解析完成');
           showPreview(titles,'文件→AI 智能解析');
         }catch(e2){stopParseAnim();throw e2}
@@ -910,11 +944,11 @@ async function doParse(){
   }
 
   if(isLLM){
-    var cfg=getConfig();if(!cfg.apiKey){setMsg('parse-msg','err','未配置 API Key。请在右上角「高级设置」中填写，或切换至「基础解析」。');return}
+    if(!hasAIReady()){setMsg('parse-msg','err','未配置 API Key。请在右上角「高级设置」中填写，或切换至「基础解析」。');return}
     btn.disabled=true;btn.innerHTML='<span class="spin"></span>AI 分析中...';
     setMsg('parse-msg','inf','正在调用 AI 解析，复杂文本可能需要 5–15 秒...');
     startProgress('parse-prog','parse-bar-fill','parse-status-text');startParseAnim('parse-status-text');
-    try{var titles=await llmParse(text,cfg.apiBase,cfg.apiKey,cfg.model);updateProgress('parse-bar-fill','parse-status-text',100,'解析完成');stopParseAnim();showPreview(titles,'AI 智能解析')}
+    try{var titles=await llmParseSmart(text);updateProgress('parse-bar-fill','parse-status-text',100,'解析完成');stopParseAnim();showPreview(titles,'AI 智能解析')}
     catch(e){stopParseAnim();setMsg('parse-msg','err',e.message+' 可尝试切换到「基础解析」重试。')}
     finally{stopProgress('parse-prog','parse-bar-fill');btn.disabled=false;btn.innerHTML='解析标题'}
   }else{

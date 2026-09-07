@@ -82,6 +82,18 @@ def index():
     return send_file(root_index)
 
 
+@app.route("/config.js")
+def config_js():
+    """前端配置：serverProxy=true 表示由本服务端代理 LLM 调用（key 在服务端 .env，不落浏览器）。"""
+    js = "window.T2D_CONFIG = {\n" \
+         "  apiBase: 'https://api.deepseek.com/v1/chat/completions',\n" \
+         "  apiKey: '',\n" \
+         "  model: 'deepseek-v4-flash',\n" \
+         "  serverProxy: true\n" \
+         "};\n"
+    return js, 200, {"Content-Type": "application/javascript; charset=utf-8"}
+
+
 @app.route("/api/parse", methods=["POST"])
 @log_request
 def api_parse():
