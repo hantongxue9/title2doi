@@ -215,12 +215,12 @@
   .topbar-btn:hover{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.5)}
   .help-drop{position:fixed;top:64px;right:24px;z-index:200;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:20px 22px;width:330px;display:none;animation:paneIn .2s ease}
   .help-drop.open{display:block}
-  .help-drop::before{content:'';position:absolute;top:-7px;right:130px;width:12px;height:12px;background:var(--surface);border:1px solid var(--border);border-right:none;border-bottom:none;transform:rotate(45deg)}
+  .help-drop::before{content:'';position:absolute;top:-7px;right:var(--arrow-right,130px);width:12px;height:12px;background:var(--surface);border:1px solid var(--border);border-right:none;border-bottom:none;transform:rotate(45deg)}
   .help-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
   .help-item{font-size:13px;color:var(--text-2);line-height:1.65;padding:8px 0;border-bottom:1px solid var(--border)}
   .help-item b{color:var(--text);font-weight:600}
   @media(max-width:640px){.topbar-btn{font-size:11.5px;padding:4px 10px}.topbar-btn:last-child{display:none}}
-  @media(max-width:500px){.help-drop{right:8px;width:calc(100vw - 16px);max-width:340px}.help-drop::before{right:30px}}
+  @media(max-width:500px){.help-drop{right:8px;width:calc(100vw - 16px);max-width:340px}}
   @media(max-width:768px){
     .t-wrap table,.t-wrap thead,.t-wrap tbody,.t-wrap th,.t-wrap td,.t-wrap tr{display:block}
     .t-wrap thead{display:none}
@@ -449,15 +449,25 @@ function toggleSettings(){$('set-panel').classList.toggle('open')}
 function toggleHelp(){
   var d=$('help-drop');d.classList.toggle('open');
   if(d.classList.contains('open')){
-    setTimeout(function(){document.addEventListener('click',closeHelpOutside);window.addEventListener('scroll',closeHelpOnScroll)},10);
+    positionHelpArrow();
+    setTimeout(function(){document.addEventListener('click',closeHelpOutside);window.addEventListener('scroll',closeHelpOnScroll);window.addEventListener('resize',positionHelpArrow)},10);
   }
+}
+/* 让箭头指向「简易说明」按钮的实际中心，避免写死偏移随按钮宽度变化而错位 */
+function positionHelpArrow(){
+  var d=$('help-drop'),b=$('help-btn');
+  if(!d||!b||!d.classList.contains('open'))return;
+  var dr=d.getBoundingClientRect(),br=b.getBoundingClientRect();
+  var fromRight=dr.right-(br.left+br.width/2)-6; // 6 = 箭头宽度一半
+  fromRight=Math.max(12,Math.min(fromRight,dr.width-24));
+  d.style.setProperty('--arrow-right',fromRight+'px');
 }
 function closeHelpOutside(e){
   var d=$('help-drop'),b=$('help-btn');
   if(!d.contains(e.target)&&e.target!==b){closeHelpNow()}
 }
 function closeHelpOnScroll(){closeHelpNow()}
-function closeHelpNow(){$('help-drop').classList.remove('open');document.removeEventListener('click',closeHelpOutside);window.removeEventListener('scroll',closeHelpOnScroll)}
+function closeHelpNow(){$('help-drop').classList.remove('open');document.removeEventListener('click',closeHelpOutside);window.removeEventListener('scroll',closeHelpOnScroll);window.removeEventListener('resize',positionHelpArrow)}
 function loadSettings(){
   // 不预填值——用户无感知使用注入的默认配置
   // 只在用户主动打开高级设置时才显示他们之前保存的值
