@@ -6,7 +6,7 @@ USTC Lib · Han · 查收查引辅助工具
 
 ## 使用
 
-**https://hantongxue9.github.io/title2doi/**（完整说明见 [guide.md](guide.md) 或页面「查看说明」）
+访问地址：<https://hantongxue9.github.io/title2doi/>　完整说明见 [guide.md](guide.md) 或页面「查看说明」。
 
 AI 解析需在「高级设置」填入自己的 API Key，推荐使用校内免费平台 [llm.ustc.edu.cn](https://llm.ustc.edu.cn)。基础解析与 DOI 查询零配置可用。
 

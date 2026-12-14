@@ -203,13 +203,15 @@
   
 
   /* help button & dropdown */
-  .help-btn{width:30px;height:30px;border-radius:50%;border:none;background:transparent;color:rgba(255,255,255,.55);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;padding:0}
-  .help-btn:hover{background:rgba(255,255,255,.1);color:#fff}
-  .help-link{color:rgba(255,255,255,.8);text-decoration:none;font-size:12.5px;padding:4px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.3);transition:all .2s;white-space:nowrap}
-  .help-link:hover{color:#fff;background:rgba(255,255,255,.12)}
+  .help-link{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:12.5px;font-family:var(--font);padding:5px 14px;border-radius:15px;cursor:pointer;transition:all .2s;white-space:nowrap;line-height:1.5}
+  .help-link:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.45)}
+  .lib-link{color:rgba(255,255,255,.6);text-decoration:none;font-size:12px;padding:5px 2px;transition:color .2s;white-space:nowrap}
+  .lib-link:hover{color:#fff}
+  .help-full-link{display:block;margin:14px 0 4px;padding:9px 14px;background:var(--brand-600);color:#fff;text-align:center;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;transition:background .2s}
+  .help-full-link:hover{background:var(--brand-700)}
   .help-drop{position:fixed;top:64px;right:24px;z-index:200;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:20px 22px;width:330px;display:none;animation:paneIn .2s ease}
   .help-drop.open{display:block}
-  .help-drop::before{content:'';position:absolute;top:-7px;right:38px;width:12px;height:12px;background:var(--surface);border:1px solid var(--border);border-right:none;border-bottom:none;transform:rotate(45deg)}
+  .help-drop::before{content:'';position:absolute;top:-7px;right:122px;width:12px;height:12px;background:var(--surface);border:1px solid var(--border);border-right:none;border-bottom:none;transform:rotate(45deg)}
   .help-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
   .help-item{font-size:13px;color:var(--text-2);line-height:1.65;padding:8px 0;border-bottom:1px solid var(--border)}
   .help-item b{color:var(--text);font-weight:600}
@@ -250,10 +252,9 @@
     <span>title2doi</span>
     <span class="topbar-sub">· 查收查引辅助工具</span>
   </div>
-  <div style="display:flex;align-items:center;gap:12px">
-    <a href="guide.html" target="_blank" rel="noopener" class="help-link">查看说明</a>
-    <button class="help-btn" id="help-btn" onclick="toggleHelp()" title="使用说明"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
-    <a href="https://lib.ustc.edu.cn/" target="_blank" rel="noopener" class="topbar-sub" style="color:inherit;text-decoration:none">USTC · Lib</a>
+  <div style="display:flex;align-items:center;gap:10px">
+    <button class="help-link" id="help-btn" onclick="toggleHelp()">查看说明</button>
+    <a href="https://lib.ustc.edu.cn/" target="_blank" rel="noopener" class="lib-link">USTC · Lib</a>
   </div>
 </header>
 
@@ -266,7 +267,7 @@
   <div class="help-item"><b>置信度</b><br>≥90% 高置信度，可直接使用。<br>&lt;90% 低置信度，建议人工核实。</div>
   <div class="help-item"><b>默认解析不可用？</b><br>点击右上角「高级设置」自行配置 API。也可切换至「基础解析」，不依赖 AI，DOI 查询照常使用。</div>
   <div class="help-item"><b>快捷键</b><br>输入框中 Ctrl + Enter 快速触发解析。</div>
-  <div class="help-item"><a href="guide.html" target="_blank" rel="noopener" style="color:var(--brand-600);font-weight:600;text-decoration:none">查看完整使用说明 →</a></div>
+  <a href="guide.html" target="_blank" rel="noopener" class="help-full-link">查看完整使用说明 →</a>
   <div class="help-item" style="border-bottom:none;color:var(--text-3);font-size:12.5px">有疑问或建议？<a href="mailto:weichaohan@ustc.edu.cn" style="color:var(--brand-600);font-weight:500">weichaohan@ustc.edu.cn</a></div>
 </div>
 
@@ -289,7 +290,7 @@
 
   <div class="set-panel" id="set-panel">
     <p class="t3" style="font-size:12.5px;margin-bottom:8px">以下为可选配置，<strong>留空则使用默认设置</strong>。配置仅保存在本浏览器中。</p>
-    <p style="font-size:12.5px;margin-bottom:14px;color:var(--brand-600)">校内用户可在 <a href="https://llm.ustc.edu.cn" target="_blank" rel="noopener" style="color:var(--brand-600);font-weight:600">llm.ustc.edu.cn</a> 免费申请 API Key。</p>
+    <p class="t3" style="font-size:12.5px;margin-bottom:14px">校内用户可在 <a href="https://llm.ustc.edu.cn" target="_blank" rel="noopener" style="color:var(--brand-600)">llm.ustc.edu.cn</a> 免费申请 API Key。</p>
     <p class="t3" id="cfg-status" style="font-size:12.5px;margin-bottom:14px"></p>
     <div class="set-grid">
       <div class="full"><label class="fl">API 地址 <span class="opt">（留空使用默认）</span></label><input type="text" id="cfg-api-base" placeholder="https://api.llm.ustc.edu.cn/v1"></div>
