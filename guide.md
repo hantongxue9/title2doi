@@ -84,7 +84,7 @@ Smith J, Brown K. A Study on Machine Learning. Journal of AI, 2020
 
 **方式二：上传文件**
 
-点击「上传文件」，选择 Word（.docx）、Excel（.xlsx）或纯文本（.txt）。Excel 会自动找"标题"或"题名"那一列。
+点击「上传文件」，选择 Word（.docx）、Excel（.xlsx）或纯文本（.txt）。Excel 会自动找"标题"或"题名"那一列。选错文件时，点文件名右侧的 **×** 即可移除。
 
 然后点击 **解析标题**（或按 `Ctrl + Enter`）。
 

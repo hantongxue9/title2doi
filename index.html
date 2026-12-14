@@ -86,7 +86,10 @@
   .dropzone:hover svg{opacity:.8}
   .dropzone .dz-p{font-size:14px;color:var(--text-2);font-weight:500}
   .dropzone .dz-h{font-size:12px;color:var(--text-3);margin-top:4px}
-  .dropzone .dz-f{margin-top:10px;font-size:13px;font-weight:600;color:var(--brand-600)}
+  .dropzone .dz-f{margin-top:10px;font-size:13px;font-weight:600;color:var(--brand-600);display:inline-flex;align-items:center;gap:8px;background:var(--brand-50);border:1px solid var(--brand-200);border-radius:16px;padding:4px 6px 4px 12px;max-width:100%}
+  .dropzone .dz-f span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dz-clear{flex-shrink:0;width:20px;height:20px;border:none;border-radius:50%;background:transparent;color:var(--brand-600);font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:all .15s;font-family:var(--font)}
+  .dz-clear:hover{background:var(--brand-200);color:var(--brand-700)}
   .dropzone input[type=file]{display:none}
 
   /* engine */
@@ -321,7 +324,10 @@ Smith J, Brown K. A Study on Machine Learning Applications. Journal of AI, 2020,
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       <div class="dz-p">点击选择文件，或拖拽文件到此处</div>
       <div class="dz-h">Word (.docx) · Excel (.xlsx, .xls) · 纯文本 (.txt)</div>
-      <div class="dz-f dn" id="file-name"></div>
+      <div class="dz-f dn" id="file-name">
+        <span id="file-name-text"></span>
+        <button type="button" class="dz-clear" onclick="clearFile(event)" title="移除该文件">×</button>
+      </div>
       <input type="file" id="file-input" accept=".doc,.docx,.xlsx,.xls,.txt" onchange="onFilePicked(this.files[0])">
     </div>
   </div>
@@ -495,7 +501,21 @@ function switchEngine(name){
   ST.engine=name;$('eng-smart').classList.toggle('on',name==='smart');$('eng-basic').classList.toggle('on',name==='basic');
   $('engine-desc').textContent=name==='smart'?'使用 AI 自动识别标题，适合作者/标题混排的杂乱文本':'基于规则快速提取，适合每行一条标题的规范文本';clearMsg('parse-msg');
 }
-function onFilePicked(file){if(!file)return;$('file-name').textContent=file.name;$('file-name').classList.remove('dn')}
+function onFilePicked(file){
+  if(!file)return;
+  $('file-name-text').textContent=file.name;
+  $('file-name').classList.remove('dn');
+  clearMsg('parse-msg');
+}
+function clearFile(e){
+  if(e){e.preventDefault();e.stopPropagation()}   // 避免触发 dropzone 的选择文件
+  var input=$('file-input');
+  input.value='';                                   // 重置，便于重新选择同一文件
+  $('file-name-text').textContent='';
+  $('file-name').classList.add('dn');
+  clearMsg('parse-msg');
+  toast('已移除文件');
+}
 
 /* drag & drop */
 (function(){
@@ -1167,7 +1187,21 @@ function exportExcel(){
   try{genExcel(ST.results);toast('已导出 '+high.length+' 条高置信度 DOI')}catch(e){toast('导出失败: '+e.message)}
 }
 
-function resetAll(){stopParseAnim();ST.previewTitles=null;$('preview-table-wrap').innerHTML='';$('title-count').textContent='';clearMsg('parse-msg');clearMsg('lookup-msg');ST.results=null;goStep(1)}
+function resetAll(){
+  stopParseAnim();
+  ST.previewTitles=null;ST.results=null;
+  $('preview-table-wrap').innerHTML='';
+  $('title-count').textContent='';
+  $('stats-row').innerHTML='';
+  $('results-table').innerHTML='';
+  $('doi-output').textContent='';
+  $('raw-text').value='';
+  $('file-input').value='';
+  $('file-name-text').textContent='';
+  $('file-name').classList.add('dn');
+  clearMsg('parse-msg');clearMsg('lookup-msg');
+  goStep(1);
+}
 
 /* init */
 loadSettings();
