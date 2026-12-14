@@ -353,7 +353,10 @@ Smith J, Brown K. A Study on Machine Learning Applications. Journal of AI, 2020,
 <div class="pane" id="pane-2"><div class="card"><div class="card-inner">
   <div class="row-sb" style="align-items:center"><div><div class="card-ttl">确认标题</div><p class="card-sub" style="margin-bottom:0">以下为解析结果，点击单元格直接编辑，支持增删修改。</p></div><span class="t3" id="title-count" style="font-size:12.5px"></span></div>
   <div class="pv-wrap" id="preview-table-wrap" style="margin-top:12px"></div>
-  <button class="btn btn-4 btn-sm mt-2" onclick="addPreviewRow()">+ 添加一行</button>
+  <div class="mt-2" style="display:flex;gap:8px">
+    <button class="btn btn-4 btn-sm" onclick="addPreviewRow()">+ 添加一行</button>
+    <button class="btn btn-4 btn-sm dn" id="btn-clear-preview" onclick="clearPreviewRows()">清空全部</button>
+  </div>
   <div class="btn-row split btns">
     <button class="btn btn-4" onclick="goStep(1)">← 返回修改</button>
     <button class="btn btn-2 btn-lg" id="btn-lookup" onclick="doLookup()">批量查询 DOI →</button>
@@ -1021,7 +1024,13 @@ function isCleanTitles(text){
    ═══════════════════════════════════════════════════════════ */
 function renderPreviewTable(){
   var titles=ST.previewTitles||[],wrap=$('preview-table-wrap');
-  if(!titles.length){wrap.innerHTML='<div class="pv-empty">暂无标题，点击下方「+ 添加一行」手动输入</div>';$('title-count').textContent='共 0 个标题';return}
+  var cbtn=$('btn-clear-preview');
+  if(!titles.length){
+    wrap.innerHTML='<div class="pv-empty">暂无标题，点击下方「+ 添加一行」手动输入</div>';
+    $('title-count').textContent='共 0 个标题';
+    if(cbtn)cbtn.classList.add('dn');
+    return;
+  }
   var h='<table class="pv-table"><tbody>';
   for(var i=0;i<titles.length;i++){
     h+='<tr><td class="pv-num">'+(i+1)+'</td><td class="pv-cell"><div contenteditable="true" data-idx="'+i+'" oninput="onPreviewEdit('+i+',this)">'+esc(titles[i])+'</div></td><td class="pv-act"><button class="pv-del" onclick="deletePreviewRow('+i+')" title="删除此行">&times;</button></td></tr>';
@@ -1029,6 +1038,14 @@ function renderPreviewTable(){
   h+='</tbody></table>';
   wrap.innerHTML=h;
   $('title-count').textContent='共 '+titles.length+' 个标题';
+  var cb=$('btn-clear-preview');if(cb)cb.classList.remove('dn');
+}
+function clearPreviewRows(){
+  if(!ST.previewTitles||!ST.previewTitles.length)return;
+  if(!confirm('确定清空当前全部标题？'))return;
+  ST.previewTitles=[];
+  renderPreviewTable();
+  $('btn-clear-preview').classList.add('dn');
 }
 function onPreviewEdit(idx,el){if(ST.previewTitles)ST.previewTitles[idx]=el.textContent.trim()}
 function addPreviewRow(){if(!ST.previewTitles)ST.previewTitles=[];ST.previewTitles.push('');renderPreviewTable();var last=document.querySelector('.pv-cell div:last-child');if(last)last.focus()}
@@ -1060,7 +1077,10 @@ async function doLookup(){
     updateProgress('lookup-bar-fill','lookup-status-text',100,'查询完成');$('lookup-count-text').textContent='';
     ST.results=results;renderResults(results);goStep(3);
   }catch(e){
-    if(e.name==='AbortError'){setMsg('lookup-msg','inf','查询已取消。已完成的 '+ST._partialResults.length+' 条结果已保留。');ST.results=ST._partialResults;renderResults(ST._partialResults);goStep(3)}
+    if(e.name==='AbortError'){
+      if(ST._partialResults.length){setMsg('lookup-msg','inf','查询已取消，已完成的 '+ST._partialResults.length+' 条结果已保留。');ST.results=ST._partialResults;renderResults(ST._partialResults);goStep(3)}
+      else{setMsg('lookup-msg','inf','查询已取消。')}
+    }
     else setMsg('lookup-msg','err','查询失败: '+e.message)
   }finally{
     stopProgress('lookup-prog','lookup-bar-fill');btn.disabled=false;btn.innerHTML='批量查询 DOI →';
