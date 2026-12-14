@@ -130,6 +130,7 @@ Smith J, Brown K. A Study on Machine Learning. Journal of AI, 2020
 | 提示"未配置 API Key" | 按第二节填写高级设置 |
 | 提示"API 余额不足 / Key 无效" | 检查 Key 是否复制完整；确认是 llm.ustc.edu.cn 申请的 |
 | 提示"模型不存在" | 到 llm.ustc.edu.cn 查可用模型，改填准确名称 |
+| 上传 .doc 文件提示不支持 | 旧版 .doc 与 .docx 是两种不同格式。请在 Word 中「另存为」`.docx`，或打开文件复制内容粘贴到「粘贴文本」 |
 | 中文论文查不到 | Crossref 以英文期刊为主，中文文献请到 CNKI / 万方核对 |
 | 换电脑后要重填 | 正常，配置存在浏览器本地，不跨设备 |
 | 页面打不开 | 换浏览器或稍后重试；仍不行联系 weichaohan@ustc.edu.cn |

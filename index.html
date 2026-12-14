@@ -322,7 +322,7 @@ Smith J, Brown K. A Study on Machine Learning Applications. Journal of AI, 2020,
       <div class="dz-p">点击选择文件，或拖拽文件到此处</div>
       <div class="dz-h">Word (.docx) · Excel (.xlsx, .xls) · 纯文本 (.txt)</div>
       <div class="dz-f dn" id="file-name"></div>
-      <input type="file" id="file-input" accept=".docx,.xlsx,.xls,.txt" onchange="onFilePicked(this.files[0])">
+      <input type="file" id="file-input" accept=".doc,.docx,.xlsx,.xls,.txt" onchange="onFilePicked(this.files[0])">
     </div>
   </div>
 
@@ -759,6 +759,9 @@ async function extractTextFromFile(file){
       }
     });
     return lines.join('\n');
+  }
+  if(ext==='doc'){
+    throw new Error('暂不支持旧版 .doc 格式。请在 Word 中「另存为」→ 选择「Word 文档 (.docx)」后重新上传；也可直接打开文件全选复制，粘贴到「粘贴文本」标签页。');
   }
   throw new Error('不支持的文件格式: .'+ext+'。支持 .docx / .xlsx / .xls / .txt');
 }
