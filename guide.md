@@ -138,7 +138,7 @@ Smith J, Brown K. A Study on Machine Learning. Journal of AI, 2020
 
 ## 六、碰到问题
 
-联系：韩　weichaohan@ustc.edu.cn
+联系：韩同学　weichaohan@ustc.edu.cn
 
 ---
 
