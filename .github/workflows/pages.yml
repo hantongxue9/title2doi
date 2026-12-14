@@ -30,9 +30,9 @@ jobs:
           # 或使用内网部署版（key 由服务端持有）。
           cat > config.js << EOF
           window.T2D_CONFIG = {
-            apiBase: 'https://api.deepseek.com/v1/chat/completions',
+            apiBase: 'https://api.llm.ustc.edu.cn/v1',
             apiKey: '',
-            model: 'deepseek-v4-flash'
+            model: 'deepseek-flash'
           };
           EOF
           echo "config.js generated (no secrets embedded)"

@@ -2,12 +2,13 @@
 
 USTC Lib · Han · 查收查引辅助工具
 
-纯静态 SPA，双部署：GitHub Pages（公网演示，无 key）+ 内网 Flask（正式使用，key 在服务端）。输入文章标题（粘贴或上传文件）→ AI 提取标题 → Crossref 查 DOI → 复制导出。
+纯静态 SPA，主部署 GitHub Pages（无 key，用户自填）+ 内网 Flask（备选，key 在服务端）。输入文章标题（粘贴或上传文件）→ AI 提取标题 → Crossref 查 DOI → 复制导出。
 
 ## 项目结构
 
 ```
 ├── index.html             # 完整 SPA（唯一前端，两种部署共用）
+├── guide.md / guide.html  # 使用说明（md 为唯一来源，guide.html 用 marked.js 渲染）
 ├── config.example.js      # Pages 版 config.js 模板（无 key）
 ├── .github/workflows/     # pages.yml 自动部署 + test.yml 自动测试
 ├── tests/                 # run.py 单元测试 + CHECKLIST.md 手动清单
@@ -45,7 +46,7 @@ Key 优先级：前端高级设置（用户自填） > 后台默认（内网 `se
 - **内网版**：`server/.env` 配 key，Flask 的 `/config.js` 返回 `serverProxy: true`，前端智能解析走 `/api/parse-llm` 服务端代理
 - **Pages 版**：config.js 无 key（workflow 不注入任何 secret），AI 解析需用户自填，基础解析/DOI 查询零配置
 
-默认 API：`https://api.deepseek.com/v1/chat/completions` / `deepseek-v4-flash`
+默认 API：`https://api.llm.ustc.edu.cn/v1` / `deepseek-flash`（校内平台）
 
 ## 验证
 

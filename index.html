@@ -205,6 +205,8 @@
   /* help button & dropdown */
   .help-btn{width:30px;height:30px;border-radius:50%;border:none;background:transparent;color:rgba(255,255,255,.55);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;padding:0}
   .help-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+  .help-link{color:rgba(255,255,255,.8);text-decoration:none;font-size:12.5px;padding:4px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.3);transition:all .2s;white-space:nowrap}
+  .help-link:hover{color:#fff;background:rgba(255,255,255,.12)}
   .help-drop{position:fixed;top:64px;right:24px;z-index:200;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:20px 22px;width:330px;display:none;animation:paneIn .2s ease}
   .help-drop.open{display:block}
   .help-drop::before{content:'';position:absolute;top:-7px;right:38px;width:12px;height:12px;background:var(--surface);border:1px solid var(--border);border-right:none;border-bottom:none;transform:rotate(45deg)}
@@ -249,6 +251,7 @@
     <span class="topbar-sub">· 查收查引辅助工具</span>
   </div>
   <div style="display:flex;align-items:center;gap:12px">
+    <a href="guide.html" target="_blank" rel="noopener" class="help-link">查看说明</a>
     <button class="help-btn" id="help-btn" onclick="toggleHelp()" title="使用说明"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
     <a href="https://lib.ustc.edu.cn/" target="_blank" rel="noopener" class="topbar-sub" style="color:inherit;text-decoration:none">USTC · Lib</a>
   </div>
@@ -263,6 +266,7 @@
   <div class="help-item"><b>置信度</b><br>≥90% 高置信度，可直接使用。<br>&lt;90% 低置信度，建议人工核实。</div>
   <div class="help-item"><b>默认解析不可用？</b><br>点击右上角「高级设置」自行配置 API。也可切换至「基础解析」，不依赖 AI，DOI 查询照常使用。</div>
   <div class="help-item"><b>快捷键</b><br>输入框中 Ctrl + Enter 快速触发解析。</div>
+  <div class="help-item"><a href="guide.html" target="_blank" rel="noopener" style="color:var(--brand-600);font-weight:600;text-decoration:none">查看完整使用说明 →</a></div>
   <div class="help-item" style="border-bottom:none;color:var(--text-3);font-size:12.5px">有疑问或建议？<a href="mailto:weichaohan@ustc.edu.cn" style="color:var(--brand-600);font-weight:500">weichaohan@ustc.edu.cn</a></div>
 </div>
 
@@ -284,12 +288,13 @@
   </div>
 
   <div class="set-panel" id="set-panel">
-    <p class="t3" style="font-size:12.5px;margin-bottom:14px">以下为可选配置，<strong>留空则使用服务器默认设置</strong>。配置保存在本浏览器中。</p>
+    <p class="t3" style="font-size:12.5px;margin-bottom:8px">以下为可选配置，<strong>留空则使用默认设置</strong>。配置仅保存在本浏览器中。</p>
+    <p style="font-size:12.5px;margin-bottom:14px;color:var(--brand-600)">校内用户可在 <a href="https://llm.ustc.edu.cn" target="_blank" rel="noopener" style="color:var(--brand-600);font-weight:600">llm.ustc.edu.cn</a> 免费申请 API Key。</p>
     <p class="t3" id="cfg-status" style="font-size:12.5px;margin-bottom:14px"></p>
     <div class="set-grid">
-      <div class="full"><label class="fl">API 地址 <span class="opt">（留空使用默认）</span></label><input type="text" id="cfg-api-base" placeholder="https://api.deepseek.com/v1/chat/completions"></div>
-      <div class="full"><label class="fl">API Key <span class="opt">（留空使用服务器默认）</span></label><input type="password" id="cfg-api-key" placeholder="sk-..."></div>
-      <div><label class="fl">模型 <span class="opt">（留空使用默认）</span></label><input type="text" id="cfg-model" placeholder="deepseek-v4-flash"></div>
+      <div class="full"><label class="fl">API 地址 <span class="opt">（留空使用默认）</span></label><input type="text" id="cfg-api-base" placeholder="https://api.llm.ustc.edu.cn/v1"></div>
+      <div class="full"><label class="fl">API Key <span class="opt">（AI 解析必填）</span></label><input type="password" id="cfg-api-key" placeholder="sk-..."></div>
+      <div><label class="fl">模型 <span class="opt">（留空使用默认）</span></label><input type="text" id="cfg-model" placeholder="deepseek-flash"></div>
       <div style="display:flex;align-items:flex-end;gap:8px"><button class="btn btn-3 btn-sm" onclick="saveSettings()" style="flex:1">保存</button><button class="btn btn-4 btn-sm" onclick="resetSettings()" style="flex:1">清除</button></div>
     </div>
   </div>
@@ -322,7 +327,7 @@ Smith J, Brown K. A Study on Machine Learning Applications. Journal of AI, 2020,
   </div>
 
   <div class="key-notice dn" id="key-notice">
-    <span>⚠ 后台未设置 API Key，AI 智能解析不可用。<b>基础解析与 DOI 查询不受影响</b>。如需 AI 解析，请<button class="key-notice-link" onclick="openSettingsForKey()">配置自己的 Key</button>，或使用内网部署版。</span>
+    <span>⚠ 未设置 API Key，AI 智能解析不可用。<b>基础解析与 DOI 查询不受影响</b>。如需 AI 解析，请<button class="key-notice-link" onclick="openSettingsForKey()">配置自己的 Key</button>。</span>
   </div>
 
   <button class="btn btn-1 btn-lg btn-block" id="btn-parse" onclick="doParse()">解析标题</button>
@@ -382,7 +387,7 @@ Smith J, Brown K. A Study on Machine Learning Applications. Journal of AI, 2020,
 /* ═══════════════════════════════════════════════════════════
    Config
    ═══════════════════════════════════════════════════════════ */
-var DEFAULTS={apiBase:'https://api.deepseek.com/v1/chat/completions',apiKey:'',model:'deepseek-v4-flash'};
+var DEFAULTS={apiBase:'https://api.llm.ustc.edu.cn/v1',apiKey:'',model:'deepseek-flash'};
 var INJECTED=(typeof window.T2D_CONFIG!=='undefined')?window.T2D_CONFIG:{};
 function getConfig(){
   var s={};

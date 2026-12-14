@@ -6,12 +6,11 @@ USTC Lib · Han · 查收查引辅助工具
 
 ## 使用
 
-| 部署 | 地址 | AI 解析 |
-|------|------|--------|
-| **内网版（推荐）** | http://DESKTOP-RMTMNVR:5000 | ✅ 开箱即用（key 在服务端） |
-| GitHub Pages | https://hantongxue9.github.io/title2doi/ | 需在「高级设置」填自己的 key |
+**https://hantongxue9.github.io/title2doi/**（完整说明见 [guide.md](guide.md) 或页面「查看说明」）
 
-两个版本的基础解析与 DOI 查询均零配置可用。
+AI 解析需在「高级设置」填入自己的 API Key，推荐使用校内免费平台 [llm.ustc.edu.cn](https://llm.ustc.edu.cn)。基础解析与 DOI 查询零配置可用。
+
+内网 Flask 版为备选方案，当前未启用，见 [docs/DEPLOY-INTRA.md](docs/DEPLOY-INTRA.md)。
 
 使用流程：
 
@@ -46,9 +45,9 @@ push master 自动部署。**部署产物不含任何 API Key**——config.js �
 
 > 公开静态站点无法安全承载默认 key（任何访问者可见），因此此处刻意不注入。
 
-### 内网服务器（正式使用）
+### 内网服务器（备选，当前未启用）
 
-一台内网机器运行 Flask 服务（`server/` 目录），key 配在服务端 `server/.env`，浏览器经服务端代理调用 LLM，全功能开箱即用。
+一台内网机器运行 Flask 服务（`server/` 目录），key 配在服务端 `server/.env`，浏览器经服务端代理调用 LLM，无需用户自备 key。
 
 ```bash
 cd server
@@ -79,4 +78,4 @@ CI 会在每次 push 时自动运行单元测试。
 
 ## 技术栈
 
-纯静态 SPA · Crossref API · DeepSeek LLM · SheetJS · Mammoth.js
+纯静态 SPA · Crossref API · DeepSeek LLM · SheetJS · Mammoth.js · marked.js

@@ -27,11 +27,11 @@ TITLE_COLUMN_KEYWORDS = [
 # ── LLM 智能解析 ──────────────────────────────────────────
 # 以下为后端默认值，可被前端 API 设置面板或环境变量覆盖
 
-# OpenAI 兼容 API 地址（DeepSeek 官方 API）
-LLM_DEFAULT_API_BASE = "https://api.deepseek.com/v1/chat/completions"
+# OpenAI 兼容 API 地址（校内大模型平台）
+LLM_DEFAULT_API_BASE = "https://api.llm.ustc.edu.cn/v1/chat/completions"
 
-# 默认模型（DeepSeek 官方：deepseek-v4-flash，速度快成本低）
-LLM_DEFAULT_MODEL = "deepseek-v4-flash"
+# 默认模型（校内平台：deepseek-flash，速度快成本低）
+LLM_DEFAULT_MODEL = "deepseek-flash"
 
 # LLM 请求配置
 LLM_TIMEOUT = 30       # 请求超时（秒）

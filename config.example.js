@@ -4,7 +4,7 @@
 // 本地纯前端开发：复制此文件为 config.js，可填入自己的 key（勿提交）。
 // 用户也可在页面「高级设置」中覆盖这些配置。
 window.T2D_CONFIG = {
-  apiBase: 'https://api.deepseek.com/v1/chat/completions',
+  apiBase: 'https://api.llm.ustc.edu.cn/v1',
   apiKey: '',
-  model: 'deepseek-v4-flash'
+  model: 'deepseek-flash'
 };
