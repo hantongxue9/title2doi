@@ -1245,26 +1245,22 @@ updateConfigStatus();
 // Ctrl+Enter 快捷解析
 $('raw-text').addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();doParse()}});
 
-/* 访问统计：本页累计 + 今日（abacus 免费计数；失败时不显示） */
+/* 访问统计：本页今日被访问次数（abacus 免费计数；失败时不显示）
+   只统计一个指标，避免两个独立计数器偶发不一致 */
 (function(){
   var base='https://abacus.jasoncameron.dev/hit/ustc-lib-title2doi/';
   function dayStr(){
     try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai'}).format(new Date())}
     catch(e){return new Date().toISOString().slice(0,10)}
   }
-  function get(u){
-    return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){return null});
-  }
-  Promise.all([get(base+'total'),get(base+'today-'+dayStr())]).then(function(a){
-    var total=a[0]&&typeof a[0].value==='number'?a[0].value:null;
-    var today=a[1]&&typeof a[1].value==='number'?a[1].value:null;
-    if(total===null&&today===null)return;
-    var parts=[];
-    if(total!==null)parts.push('本页访问 <b>'+total.toLocaleString('en-US')+'</b> 次');
-    if(today!==null)parts.push('今日访问 <b>'+today.toLocaleString('en-US')+'</b> 次');
-    var el=document.getElementById('visit-stat');
-    if(el){el.innerHTML=parts.join('<span class="sep">·</span>');el.style.display='';}
-  });
+  fetch(base+'today-'+dayStr())
+    .then(function(r){if(!r.ok)throw 0;return r.json()})
+    .then(function(d){
+      if(!d||typeof d.value!=='number')return;
+      var el=document.getElementById('visit-stat');
+      if(el){el.innerHTML='本页今日被访问 <b>'+d.value.toLocaleString('en-US')+'</b> 次';el.style.display='';}
+    })
+    .catch(function(){/* 统计服务不可用则不显示 */});
 })();
 
 </script>

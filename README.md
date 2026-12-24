@@ -78,4 +78,4 @@ CI 会在每次 push 时自动运行单元测试。
 
 ## 技术栈
 
-纯静态 SPA · Crossref API · DeepSeek LLM · SheetJS · Mammoth.js · marked.js · abacus（本页/今日访问统计）
+纯静态 SPA · Crossref API · DeepSeek LLM · SheetJS · Mammoth.js · marked.js · abacus（本页今日访问统计）
