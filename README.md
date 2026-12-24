@@ -78,10 +78,10 @@ CI 会在每次 push 时自动运行单元测试。
 
 ## 技术栈
 
-纯静态 SPA · Crossref API · DeepSeek LLM · SheetJS · Mammoth.js · marked.js · abacus（本页今日访问统计）
+纯静态 SPA · Crossref API · DeepSeek LLM · SheetJS · Mammoth.js · marked.js · abacus（本页今日访问统计）· 百度统计（PV/UV 报表）
 
 ## 访问统计
 
-页面页脚显示「本页今日访问量」（abacus 计数）。累计访问量只计数不显示，查看：
-
-<https://abacus.jasoncameron.dev/get/ustc-lib-title2doi/total>
+- **百度统计**（后台报表，PV/UV/来源）：index.html 与 guide.html 均已埋码，后台 <https://tongji.baidu.com>
+- **本页今日访问量**（页脚显示，abacus 计数）。累计访问量只计数不显示，查看：
+  <https://abacus.jasoncameron.dev/get/ustc-lib-title2doi/total>
