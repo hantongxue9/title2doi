@@ -251,16 +251,6 @@
   .visit-stat b{color:var(--text-2);font-weight:600;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11.5px;margin:0 1px}
   .visit-stat .sep{opacity:.45}
 </style>
-<!-- 百度统计 -->
-<script>
-var _hmt = _hmt || [];
-(function() {
-  var hm = document.createElement("script");
-  hm.src = "https://hm.baidu.com/hm.js?79a9fa6c5de81a5f9227af683e0cf87e";
-  var s = document.getElementsByTagName("script")[0];
-  s.parentNode.insertBefore(hm, s);
-})();
-</script>
 </head>
 <body>
 
@@ -1255,25 +1245,45 @@ updateConfigStatus();
 // Ctrl+Enter 快捷解析
 $('raw-text').addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();doParse()}});
 
-/* 访问统计：页面只显示今日访问量；累计访问量只计数不显示
-   累计值查看：https://abacus.jasoncameron.dev/get/ustc-lib-title2doi/total */
+/* 访问统计（abacus 计数；失败时不显示）
+   - 今日访问量：按天计数（PV）
+   - 累计访客：浏览器本地打标，一台设备/浏览器只计一次（UV）
+   累计访问量只计数不显示：https://abacus.jasoncameron.dev/get/ustc-lib-title2doi/total */
 (function(){
   var base='https://abacus.jasoncameron.dev/hit/ustc-lib-title2doi/';
+  var getBase='https://abacus.jasoncameron.dev/get/ustc-lib-title2doi/';
   function dayStr(){
     try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai'}).format(new Date())}
     catch(e){return new Date().toISOString().slice(0,10)}
   }
-  // 累计访问量：静默 +1（不显示，避免与今日数不一致）
+  function j(u){
+    return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){return null});
+  }
+  var stat={today:null,visitors:null};
+  function render(){
+    var el=document.getElementById('visit-stat');if(!el)return;
+    var parts=[];
+    if(stat.today!==null)parts.push('本页今日访问量 <b>'+stat.today.toLocaleString('en-US')+'</b> 次');
+    if(stat.visitors!==null)parts.push('累计访客 <b>'+stat.visitors.toLocaleString('en-US')+'</b> 人');
+    if(!parts.length)return;
+    el.innerHTML=parts.join('<span class="sep">·</span>');
+    el.style.display='';
+  }
+  // 累计访问量：静默 +1（不显示）
   fetch(base+'total').catch(function(){});
-  // 今日访问量：显示
-  fetch(base+'today-'+dayStr())
-    .then(function(r){if(!r.ok)throw 0;return r.json()})
-    .then(function(d){
-      if(!d||typeof d.value!=='number')return;
-      var el=document.getElementById('visit-stat');
-      if(el){el.innerHTML='本页今日访问量 <b>'+d.value.toLocaleString('en-US')+'</b> 次';el.style.display='';}
-    })
-    .catch(function(){/* 统计服务不可用则不显示 */});
+  // 今日访问量
+  j(base+'today-'+dayStr()).then(function(d){
+    if(d&&typeof d.value==='number'){stat.today=d.value;render();}
+  });
+  // 累计访客（UV）：同一浏览器只计一次
+  var seen=false;
+  try{seen=localStorage.getItem('t2d_visitor')==='1'}catch(e){}
+  (seen?j(getBase+'visitors'):j(base+'visitors')).then(function(d){
+    if(d&&typeof d.value==='number'){
+      stat.visitors=d.value;render();
+      if(!seen){try{localStorage.setItem('t2d_visitor','1')}catch(e){}}
+    }
+  });
 })();
 
 </script>
