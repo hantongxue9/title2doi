@@ -376,14 +376,16 @@ Smith J, Brown K. A Study on Machine Learning Applications. Journal of AI, 2020,
 <div class="pane" id="pane-3"><div class="card"><div class="card-inner">
   <div class="card-ttl">查询结果</div><p class="card-sub">DOI 已从 Crossref 数据库中检索，按置信度标注匹配质量</p>
   <div class="stats" id="stats-row"></div>
-  <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+    <input type="text" id="result-search" placeholder="搜索标题或 DOI…" oninput="onSearchInput(this.value)" style="max-width:260px">
     <button class="btn btn-3 btn-sm dn" id="batch-retry-btn"></button>
   </div>
   <div class="t-wrap" id="results-table"></div>
 
-  <div class="card-ttl" style="margin-top:24px">导出结果 <span class="t3" style="font-weight:400;font-size:12px">（仅包含高置信度 ≥90%）</span></div>
+  <div class="card-ttl" style="margin-top:24px">导出结果 <span class="t3" style="font-weight:400;font-size:12px">（Excel 含高置信度结果 + 需人工核对两个 sheet）</span></div>
   <div class="btn-row btns">
     <button class="btn btn-3" onclick="copyDOI()">复制全部 DOI</button>
+    <button class="btn btn-3" onclick="copyWoSQuery()" title="生成 DO=(...) 检索式，粘贴到 Web of Science 高级检索">复制 WoS 检索式</button>
     <button class="btn btn-3" id="btn-export" onclick="exportExcel()">下载 Excel</button>
     <button class="btn btn-4" onclick="goStep(2)">← 返回预览</button>
     <button class="btn btn-4" onclick="resetAll()">重新开始</button>
@@ -416,7 +418,7 @@ function getConfig(){
 /* ═══════════════════════════════════════════════════════════
    State
    ═══════════════════════════════════════════════════════════ */
-var ST={engine:'smart',tab:'text',step:1,results:null,animId:null,abortCtrl:null,_partialResults:[]};
+var ST={engine:'smart',tab:'text',step:1,results:null,animId:null,abortCtrl:null,_partialResults:[],searchQuery:''};
 
 /* helpers */
 function $(id){return document.getElementById(id)}
@@ -577,6 +579,8 @@ var META_MARKERS=['references','参考文献','附录','appendix','致谢','ackn
 function isSectionLabel(text){
   // 基于结构判断某行是否为段首标签（非文章标题）
   var t=text.trim();if(!t)return false;
+  // DOI 行不是段首标签（避免被"短行+末尾数字"规则误杀）
+  if(/10\.\d{4,9}\//.test(t))return false;
   // 规则1: 以短标签+冒号结尾 → "论文成果：", "科研成果：", "题目："
   if(/^.{1,18}[：:]$/.test(t)&&t.length<22)return true;
   // 规则2: 纯序号行 → "一、", "1.", "（三）", "(1)"
@@ -602,8 +606,10 @@ function cleanTitle(text){
   text=text.trim();
   // 剥离短标签+冒号前缀 → "题目：xxx", "论文成果：xxx"
   text=text.replace(/^.{1,12}[：:]\s*/,'');
-  // 剥离行首编号 → "1. xxx", "（3）xxx"
-  text=text.replace(/^[\s]*[\[\(\（]?\d+[\]\)\）]?[.\s、,，\t]+/,'');
+  // 剥离行首编号 → "1. xxx", "（3）xxx"（DOI 行不能剥，否则 10.1234/abc 会被剥成 1234/abc）
+  if(!/^10\.\d{4,9}\//.test(text)){
+    text=text.replace(/^[\s]*[\[\(\（]?\d+[\]\)\）]?[.\s、,，\t]+/,'');
+  }
   // 剥离作者后缀
   text=text.replace(AUTHOR_SUFFIX_RE,'');
   // 合并空白并清理首尾
@@ -634,11 +640,12 @@ var LLM_PROMPT = '你是一个学术文献信息提取助手。\n\n'
   + '下面是一组带编号的引用条目，每个条目包含一篇文章的引用信息（作者、标题、期刊、年份等混合）。\n'
   + '请从每个条目中提取文章标题，按编号输出。\n\n'
   + '规则：\n'
-  + '1. 只提取文章标题本身，去掉作者、期刊名、年份、卷期页码、DOI\n'
+  + '1. 只提取文章标题本身，去掉作者、期刊名、年份、卷期页码等信息（DOI 按第 6 条处理）\n'
   + '2. 按 [编号] 标题 的格式输出，一行一条，与输入的编号一一对应\n'
   + '3. 中英文标题均提取，保持原标题语言\n'
   + '4. 如果某个条目无法确定标题，输出 [编号] (无)\n'
-  + '5. 直接输出，不要任何解释';
+  + '5. 直接输出，不要任何解释\n'
+  + '6. 如果条目中带有 DOI（形如 10.xxxx/yyyy），在标题后用 " | " 附上该 DOI，例如：[1] 文章标题 | 10.1234/abcd';
 
 function groupEntries(rawText){
   // Step 1: split by newline
@@ -874,6 +881,13 @@ function matchScore(query,candidate){
   var raw=jaccard*50+seqRatio*30+lenRatio*20;
   return Math.min(Math.round(raw*maxScore/10)/10,maxScore);
 }
+// 从文本中提取 DOI（如 10.1234/abcd）
+var DOI_RE=/\b10\.\d{4,9}\/[-._;()\/:A-Za-z0-9]+/i;
+function extractDoi(s){
+  var m=String(s||'').match(DOI_RE);
+  if(!m)return null;
+  return m[0].replace(/[.,;:)\]]+$/,'');
+}
 // 会话级 DOI 缓存：重复标题不重复打 Crossref
 var DOI_CACHE={};
 async function lookupDOI(title){
@@ -881,6 +895,17 @@ async function lookupDOI(title){
   if(DOI_CACHE[key])return JSON.parse(JSON.stringify(DOI_CACHE[key])); // 深拷贝防调用方改坏缓存
 
   var res={query_title:title,doi:null,matched_title:null,confidence:0,confidence_level:'低',error:null,is_found:false,journal:null,year:null,modified:[]};
+  // 输入行本身已含 DOI：直接采用，不查 Crossref
+  var doiIn=extractDoi(title);
+  if(doiIn){
+    var titlePart=title.replace(DOI_RE,'').replace(/^[\s|｜,，;；:：()（）]+|[\s|｜,，;；:：()（）]+$/g,'').trim();
+    res.query_title=titlePart||doiIn;
+    res.doi=doiIn;res.matched_title='';res.confidence=100;res.confidence_level='高';res.is_found=true;
+    res.modified.push('输入已含DOI');
+    DOI_CACHE[key]=JSON.parse(JSON.stringify(res));
+    return res;
+  }
+
   var url='https://api.crossref.org/works?query.title='+encodeURIComponent(title)+'&rows=5&mailto='+encodeURIComponent('weichaohan@ustc.edu.cn');
   for(var attempt=0;attempt<2;attempt++){
     try{
@@ -930,16 +955,25 @@ async function batchLookup(titles,onProgress,abortSignal){
 }
 
 /* ═══════════════════════════════════════════════════════════
-   Excel Export (high-confidence only)
+   Excel Export：高置信度结果 + 需人工核对 sheet
    ═══════════════════════════════════════════════════════════ */
 function genExcel(results){
   if(typeof XLSX==='undefined'){alert('Excel 组件未加载，请检查网络后刷新页面。');return}
   var high=results.filter(function(r){return r.is_found&&r.confidence>=90});
-  if(!high.length){alert('没有高置信度结果可导出。');return}
-  var rows=[['序号','原始标题','DOI','匹配标题','来源','置信度','确认方式']];
-  high.forEach(function(r,i){var src=r.journal?(r.journal+(r.year?' ('+r.year+')':'')):'';if(r.modified&&r.modified.length)src+=src?' · '+r.modified.join(' / '):r.modified.join(' / ');rows.push([i+1,r.query_title,r.doi||'',r.matched_title||'',src,Math.round(r.confidence)+'%',r.manual_confirmed?'人工确认':'自动高置信度'])});
-  var ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'高置信度DOI结果');
-  XLSX.writeFile(wb,'doi_high_confidence.xlsx');
+  var pending=results.filter(function(r){return !(r.is_found&&r.confidence>=90)});
+  if(!high.length&&!pending.length){alert('没有可导出的结果。');return}
+  var wb=XLSX.utils.book_new();
+  if(high.length){
+    var rows=[['序号','原始标题','DOI','匹配标题','来源','置信度','确认方式']];
+    high.forEach(function(r,i){var src=r.journal?(r.journal+(r.year?' ('+r.year+')':'')):'';if(r.modified&&r.modified.length)src+=src?' · '+r.modified.join(' / '):r.modified.join(' / ');rows.push([i+1,r.query_title,r.doi||'',r.matched_title||'',src,Math.round(r.confidence)+'%',r.manual_confirmed?'人工确认':'自动高置信度'])});
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'高置信度DOI结果');
+  }
+  if(pending.length){
+    var pRows=[['序号','原始标题','匹配到的标题','匹配到的 DOI','置信度','状态']];
+    pending.forEach(function(r,i){pRows.push([i+1,r.query_title,r.matched_title||'',r.is_found?(r.doi||''):'',r.confidence>0?Math.round(r.confidence)+'%':'—',r.is_found?'低置信度，需人工核对':(r.error||'未找到')])});
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(pRows),'需人工核对');
+  }
+  XLSX.writeFile(wb,'doi_results.xlsx');
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -1076,6 +1110,9 @@ async function doLookup(){
   if(!titles.length){setMsg('lookup-msg','err','标题列表为空');return}
   if(titles.length>100&&!confirm('共 '+titles.length+' 条，预计需要 '+Math.round(titles.length*.5)+' 秒左右。是否继续？'))return;
 
+  // 新一轮查询：清空上次的搜索关键词
+  ST.searchQuery='';var rs=$('result-search');if(rs)rs.value='';
+
   ST.abortCtrl=new AbortController();var signal=ST.abortCtrl.signal;
   btn.disabled=true;btn.innerHTML='<span class="spin"></span>查询中...';
   $('cancel-lookup').classList.remove('dn');
@@ -1115,12 +1152,17 @@ function renderResults(results){
     '<div class="stc r" data-filter="low" onclick="setFilter(\'low\')"><div class="n">'+low+'</div><div class="l">低置信度</div></div>'+
     '<div class="stc" data-filter="none" onclick="setFilter(\'none\')" style="border-left:3px solid var(--text-3)"><div class="n" style="color:var(--text-3)">'+notFound+'</div><div class="l">未找到</div></div>';
 
+  // 统计同一 DOI 被多少条匹配（用于重复警告）
+  var doiCount={};
+  results.forEach(function(r){if(r.is_found&&r.doi){var d=r.doi.toLowerCase();doiCount[d]=(doiCount[d]||0)+1}});
+
   var h='<table><thead><tr><th>#</th><th>原始标题</th><th>DOI</th><th>匹配标题</th><th>来源</th><th>置信</th><th>状态</th></tr></thead><tbody>';
   results.forEach(function(r,i){
     var confClass='';if(r.is_found){if(r.confidence>=90)confClass='high';else confClass='low'}else confClass='none';
     var tag='';if(r.is_found){if(r.confidence>=90)tag='<span class="tag tag-hi">高</span>';else tag='<span class="tag tag-lo">低</span>'}else tag='<span class="tag tag-no">未找到</span>';
     var cf=r.confidence>0?Math.round(r.confidence)+'%':'—';
-    var doi=r.doi?'<a href="https://doi.org/'+esc(r.doi)+'" target="_blank" rel="noopener">'+esc(r.doi)+'</a> <button class="btn-4" style="padding:2px 6px;font-size:11px;cursor:pointer;border:none;background:var(--bg);border-radius:3px;color:var(--text-3)" onclick="copySingleDOI(\''+esc(r.doi||'')+'\',this)" title="复制此条 DOI">📋</button>':'—';
+    var dupBadge=(r.is_found&&r.doi&&doiCount[r.doi.toLowerCase()]>1)?' <span class="tag tag-md" title="多个标题匹配到同一 DOI，请核对">重复</span>':'';
+    var doi=r.doi?'<a href="https://doi.org/'+esc(r.doi)+'" target="_blank" rel="noopener">'+esc(r.doi)+'</a> <button class="btn-4" style="padding:2px 6px;font-size:11px;cursor:pointer;border:none;background:var(--bg);border-radius:3px;color:var(--text-3)" onclick="copySingleDOI(\''+esc(r.doi||'')+'\',this)" title="复制此条 DOI">📋</button>'+dupBadge:'—';
     var retryBtn='<button class="btn-retry" onclick="retrySingleQuery('+i+',this)" title="重试此条">↻ 重试</button>';
     var confirmBtn='<button class="btn-retry btn-confirm" onclick="confirmAsHigh('+i+')" title="将移至高置信度">✓ 确认</button>';
     var statusCell=r.is_found&&r.confidence>=90?(r.manual_confirmed?'人工确认':'✓'):(r.is_found?confirmBtn:retryBtn);
@@ -1131,6 +1173,7 @@ function renderResults(results){
   });
   h+='</tbody></table>';$('results-table').innerHTML=h;
   ST.resultFilter='all';
+  applyResultFilter();
 
   // Only high-confidence DOIs in output
   var highDOIs=results.filter(function(r){return r.is_found&&r.confidence>=90}).map(function(r){return r.doi});
@@ -1141,12 +1184,23 @@ function renderResults(results){
 function setFilter(f){
   ST.resultFilter=f;
   document.querySelectorAll('.stc').forEach(function(el){el.classList.toggle('filter-on',el.getAttribute('data-filter')===f)});
-  var rows=document.querySelectorAll('#results-table tbody tr');
-  rows.forEach(function(tr){
-    if(f==='all'){tr.style.display='';return}
-    tr.style.display=tr.getAttribute('data-conf')===f?'':'none';
-  });
+  applyResultFilter();
   updateBatchBtn();
+}
+
+/* 置信度筛选 + 搜索关键词 叠加过滤 */
+function onSearchInput(v){
+  ST.searchQuery=(v||'').trim().toLowerCase();
+  applyResultFilter();
+}
+function applyResultFilter(){
+  var f=ST.resultFilter||'all',q=ST.searchQuery||'';
+  document.querySelectorAll('#results-table tbody tr').forEach(function(tr){
+    var ok=true;
+    if(f!=='all')ok=tr.getAttribute('data-conf')===f;
+    if(ok&&q)ok=tr.textContent.toLowerCase().indexOf(q)!==-1;
+    tr.style.display=ok?'':'none';
+  });
 }
 
 function updateBatchBtn(){
@@ -1213,12 +1267,31 @@ function copyDOI(){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast('已复制 '+t.split('\n').length+' 条 DOI')})}
   else{var r=document.createRange();r.selectNodeContents($('doi-output'));var s=window.getSelection();s.removeAllRanges();s.addRange(r);toast('已选中，请按 Ctrl+C 复制')}
 }
+/* 生成 Web of Science 高级检索式：DO=("10.x" OR "10.y") */
+function buildWoSQuery(dois){
+  return 'DO=('+dois.map(function(d){return '"'+d+'"'}).join(' OR ')+')';
+}
+function copyWoSQuery(){
+  var t=$('doi-output').textContent.trim();
+  if(!t){toast('无高置信度 DOI');return}
+  var dois=t.split('\n').map(function(s){return s.trim()}).filter(Boolean);
+  if(!dois.length){toast('无高置信度 DOI');return}
+  var q=buildWoSQuery(dois);
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(q).then(function(){toast('已复制 WoS 检索式（'+dois.length+' 条 DOI）')});
+  }else{
+    var ta=document.createElement('textarea');ta.value=q;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast('已复制 WoS 检索式（'+dois.length+' 条 DOI）')}catch(e){toast(q)}
+    document.body.removeChild(ta);
+  }
+}
 function exportExcel(){
   if(!ST.results||!ST.results.length){toast('无数据');return}
   var high=ST.results.filter(function(r){return r.is_found&&r.confidence>=90});
-  if(!high.length){toast('无高置信度结果可导出');return}
+  var pending=ST.results.filter(function(r){return !(r.is_found&&r.confidence>=90)});
+  if(!high.length&&!pending.length){toast('没有可导出的结果');return}
   if(typeof XLSX==='undefined'){alert('Excel 组件未加载。请直接复制上方 DOI 列表。');return}
-  try{genExcel(ST.results);toast('已导出 '+high.length+' 条高置信度 DOI')}catch(e){toast('导出失败: '+e.message)}
+  try{genExcel(ST.results);toast('已导出：高置信度 '+high.length+' 条'+(pending.length?'，需人工核对 '+pending.length+' 条':''))}catch(e){toast('导出失败: '+e.message)}
 }
 
 function resetAll(){
@@ -1233,6 +1306,7 @@ function resetAll(){
   $('file-input').value='';
   $('file-name-text').textContent='';
   $('file-name').classList.add('dn');
+  $('result-search').value='';ST.searchQuery='';
   clearMsg('parse-msg');clearMsg('lookup-msg');
   goStep(1);
 }

@@ -169,6 +169,19 @@ var cached=DOI_CACHE['test title'];
 var copy=JSON.parse(JSON.stringify(cached));
 assert(copy.doi==='10.1234/test', 'cache hit returns deep copy');
 
+// ---- 输入中已有 DOI 识别 ----
+console.log('--- extractDoi ---');
+assert(extractDoi('10.1234/abc.567')==='10.1234/abc.567', 'extract plain doi');
+assert(extractDoi('A Study | 10.1016/j.cell.2020.01.001')==='10.1016/j.cell.2020.01.001', 'extract doi from text');
+assert(extractDoi('https://doi.org/10.1000/xyz123')==='10.1000/xyz123', 'extract from doi url');
+assert(extractDoi('no doi here')===null, 'no doi returns null');
+assert(cleanTitle('10.1234/abc.567')==='10.1234/abc.567', 'cleanTitle keeps doi line intact');
+assert(parseText('10.1234/abc.567\\nA Normal Title').indexOf('10.1234/abc.567')!==-1, 'parseText keeps doi line');
+
+// ---- WoS 检索式 ----
+console.log('--- WoS query ---');
+assert(buildWoSQuery(['10.1234/a','10.5678/b'])==='DO=("10.1234/a" OR "10.5678/b")', 'WoS query build');
+
 // ---- regex matching edge cases ----
 console.log('--- edge cases ---');
 assert(cleanTitle('  Extra   Spaces  ') === 'Extra Spaces', 'collapse whitespace');
