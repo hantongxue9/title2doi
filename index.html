@@ -180,6 +180,7 @@
   .filter-note svg{flex-shrink:0;opacity:.6}
 
   /* editable preview table */
+  .zh-note{margin-top:10px;font-size:12.5px;line-height:1.5;color:var(--amber-600);background:var(--amber-50);border:1px solid #fde68a;border-radius:8px;padding:8px 12px}
   .pv-wrap{border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden}
   .pv-table{width:100%;border-collapse:collapse;font-size:13px}
   .pv-table td{padding:6px 10px;border-bottom:1px solid var(--border)}
@@ -355,6 +356,7 @@ Smith J, Brown K. A Study on Machine Learning Applications. Journal of AI, 2020,
 <!-- STEP 2 -->
 <div class="pane" id="pane-2"><div class="card"><div class="card-inner">
   <div class="row-sb" style="align-items:center"><div><div class="card-ttl">确认标题</div><p class="card-sub" style="margin-bottom:0">以下为解析结果，点击单元格直接编辑，支持增删修改。</p></div><span class="t3" id="title-count" style="font-size:12.5px"></span></div>
+  <div class="zh-note dn" id="zh-note"></div>
   <div class="pv-wrap" id="preview-table-wrap" style="margin-top:12px"></div>
   <div class="mt-2" style="display:flex;gap:8px">
     <button class="btn btn-4 btn-sm" onclick="addPreviewRow()">+ 添加一行</button>
@@ -1043,7 +1045,33 @@ async function doParse(){
   }
 }
 
-function showPreview(titles,source){ST.previewTitles=titles;renderPreviewTable();$('title-count').textContent='共 '+titles.length+' 个标题  ·  '+source;goStep(2)}
+/* 中文标题过滤：Crossref 以英文文献为主，中文标题查不到，解析后直接去除（含 DOI 的保留） */
+var CJK_RE=/[一-鿿]/;
+function filterChineseTitles(titles){
+  var kept=[],removed=0;
+  (titles||[]).forEach(function(t){
+    if(CJK_RE.test(t)&&!extractDoi(t))removed++;else kept.push(t);
+  });
+  return {titles:kept,removed:removed};
+}
+function showPreview(titles,source){
+  var f=filterChineseTitles(titles);
+  ST.previewTitles=f.titles;
+  renderPreviewTable();
+  $('title-count').textContent='共 '+f.titles.length+' 个标题  ·  '+source;
+  var note=$('zh-note');
+  if(note){
+    if(f.removed>0){
+      note.textContent='已自动去除 '+f.removed+' 条中文标题（Crossref 暂不支持中文文献，请到 CNKI / 万方查询）';
+      note.classList.remove('dn');
+      clearTimeout(note._tid);
+      note._tid=setTimeout(function(){note.classList.add('dn')},6000);
+    }else{
+      note.classList.add('dn');note.textContent='';
+    }
+  }
+  goStep(2);
+}
 
 /* ═══════════════════════════════════════════════════════════
    Lookup Action (Step 2 → 3)

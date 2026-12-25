@@ -178,6 +178,12 @@ assert(extractDoi('no doi here')===null, 'no doi returns null');
 assert(cleanTitle('10.1234/abc.567')==='10.1234/abc.567', 'cleanTitle keeps doi line intact');
 assert(parseText('10.1234/abc.567\\nA Normal Title').indexOf('10.1234/abc.567')!==-1, 'parseText keeps doi line');
 
+// ---- 中文标题过滤 ----
+console.log('--- filterChineseTitles ---');
+var fz=filterChineseTitles(['深度学习在NLP中的应用','Machine Learning Basics','深度学习 | 10.1234/abcd']);
+assert(fz.removed===1, 'removes pure chinese title, got '+fz.removed);
+assert(fz.titles.length===2, 'keeps english + doi-bearing chinese, got '+fz.titles.length);
+
 // ---- WoS 检索式 ----
 console.log('--- WoS query ---');
 assert(buildWoSQuery(['10.1234/a','10.5678/b'])==='DO=("10.1234/a" OR "10.5678/b")', 'WoS query build');
