@@ -386,6 +386,7 @@ Smith J, Brown K. A Study on Machine Learning Applications. Journal of AI, 2020,
   <div class="btn-row btns">
     <button class="btn btn-3" onclick="copyDOI()">复制全部 DOI</button>
     <button class="btn btn-3" onclick="copyWoSQuery()" title="生成 DO=(...) 检索式，粘贴到 Web of Science 高级检索">复制 WoS 检索式</button>
+    <button class="btn btn-3" onclick="openWoSQuery()" title="复制检索式并打开 Web of Science 高级检索">去 WoS 检索</button>
     <button class="btn btn-3" id="btn-export" onclick="exportExcel()">下载 Excel</button>
     <button class="btn btn-4" onclick="goStep(2)">← 返回预览</button>
     <button class="btn btn-4" onclick="resetAll()">重新开始</button>
@@ -1283,6 +1284,22 @@ function copyWoSQuery(){
     var ta=document.createElement('textarea');ta.value=q;document.body.appendChild(ta);ta.select();
     try{document.execCommand('copy');toast('已复制 WoS 检索式（'+dois.length+' 条 DOI）')}catch(e){toast(q)}
     document.body.removeChild(ta);
+  }
+}
+/* 复制检索式并打开 WoS 高级检索（WoS 不支持 URL 预填检索式，需粘贴） */
+function openWoSQuery(){
+  var t=$('doi-output').textContent.trim();
+  var dois=t?t.split('\n').map(function(s){return s.trim()}).filter(Boolean):[];
+  window.open('https://www.webofscience.com/wos/woscc/advanced-search','_blank','noopener');
+  if(!dois.length){toast('已打开 WoS 高级检索（无高置信度 DOI 可复制）');return}
+  var q=buildWoSQuery(dois);
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(q).then(function(){toast('已复制检索式并打开 WoS，粘贴到高级检索框后检索')});
+  }else{
+    var ta=document.createElement('textarea');ta.value=q;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy')}catch(e){}
+    document.body.removeChild(ta);
+    toast('已复制检索式并打开 WoS，粘贴到高级检索框后检索');
   }
 }
 function exportExcel(){
