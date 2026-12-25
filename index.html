@@ -1064,8 +1064,6 @@ function showPreview(titles,source){
     if(f.removed>0){
       note.textContent='已自动去除 '+f.removed+' 条中文标题（Crossref 暂不支持中文文献，请到 CNKI / 万方查询）';
       note.classList.remove('dn');
-      clearTimeout(note._tid);
-      note._tid=setTimeout(function(){note.classList.add('dn')},6000);
     }else{
       note.classList.add('dn');note.textContent='';
     }
@@ -1337,6 +1335,7 @@ function resetAll(){
   $('file-name-text').textContent='';
   $('file-name').classList.add('dn');
   $('result-search').value='';ST.searchQuery='';
+  var zn=$('zh-note');if(zn){zn.classList.add('dn');zn.textContent='';}
   clearMsg('parse-msg');clearMsg('lookup-msg');
   goStep(1);
 }
