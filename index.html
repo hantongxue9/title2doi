@@ -892,6 +892,52 @@ function extractDoi(s){
 }
 // 会话级 DOI 缓存：重复标题不重复打 Crossref
 var DOI_CACHE={};
+/* 带超时的 fetch（Crossref 慢时及时切换） */
+async function fetchWithTimeout(url,ms){
+  var ctrl=new AbortController();
+  var timer=setTimeout(function(){try{ctrl.abort()}catch(e){}},ms);
+  try{return await fetch(url,{signal:ctrl.signal})}
+  finally{clearTimeout(timer)}
+}
+function crossrefToCandidates(items){
+  return (items||[]).map(function(item){
+    var t=(item.title||[])[0]||'';if(!t)return null;
+    var d=(item.DOI||'').toLowerCase();
+    var ct=(item['container-title']||[])[0]||null;
+    var year=(item.issued&&item.issued['date-parts']&&item.issued['date-parts'][0])?item.issued['date-parts'][0][0]:null;
+    var pre=/^10\.(2139|48550|1101|31219)\//.test(d)||/preprint|ssrn|arxiv|biorxiv|research\s*square/.test((ct||'').toLowerCase());
+    return {doi:item.DOI,title:t,journal:ct,year:year,preprint:pre};
+  }).filter(Boolean);
+}
+function openalexToCandidates(works){
+  return (works||[]).map(function(w){
+    var t=w.title||w.display_name||'';if(!t)return null;
+    var doi=(w.doi||'').replace(/^https?:\/\/doi\.org\//i,'');
+    var src=(w.primary_location&&w.primary_location.source)||{};
+    var journal=src.display_name||null;
+    var d=(doi||'').toLowerCase();
+    var pre=w.type==='preprint'||/^10\.(2139|48550|1101|31219)\//.test(d)||/preprint|ssrn|arxiv|biorxiv|research\s*square/.test((journal||'').toLowerCase());
+    return {doi:doi,title:t,journal:journal,year:w.publication_year||null,preprint:pre};
+  }).filter(Boolean);
+}
+/* 在候选列表中按标题相似度选最佳，并应用 DOI 修正规则 */
+function applyCandidates(title,cands,res){
+  if(!cands||!cands.length){res.error='未找到匹配记录';return}
+  var best=null,bestScore=0,norm=[],pre=[];
+  cands.forEach(function(e){e.score=matchScore(title,e.title);(e.preprint?pre:norm).push(e)});
+  var pool=norm.length?norm:pre;
+  if(norm.length&&pre.length)res.modified.push('优先正式版，跳过预印本');
+  pool.forEach(function(e){if(e.score>bestScore){bestScore=e.score;best=e}});
+  if(best&&bestScore>=50){
+    var cleanDoi=best.doi||'';
+    if(/^10\.\d{4,}\//.test(cleanDoi)){var stripped=cleanDoi.replace(/\.S\d{3}$/i,'');if(stripped!==cleanDoi){cleanDoi=stripped;res.modified.push('去除补充材料后缀')}}
+    if(/^10\.1002\/ange\./.test(cleanDoi)){var yr=best.year||0;if(yr>=1956){cleanDoi=cleanDoi.replace(/^10\.1002\/ange\./,'10.1002/anie.');res.modified.push('德文版转国际版')}}
+    res.doi=cleanDoi;res.matched_title=best.title;res.confidence=Math.round(bestScore*10)/10;res.is_found=true;res.journal=best.journal;res.year=best.year;
+  }else{
+    res.error='无可靠匹配（最佳分数: '+Math.round(bestScore)+'/100）';
+    if(best){res.matched_title=best.title;res.confidence=Math.round(bestScore*10)/10;res.journal=best.journal;res.year=best.year}
+  }
+}
 async function lookupDOI(title){
   var key=title.toLowerCase().trim();
   if(DOI_CACHE[key])return JSON.parse(JSON.stringify(DOI_CACHE[key])); // 深拷贝防调用方改坏缓存
@@ -908,51 +954,50 @@ async function lookupDOI(title){
     return res;
   }
 
-  var url='https://api.crossref.org/works?query.title='+encodeURIComponent(title)+'&rows=5&mailto='+encodeURIComponent('weichaohan@ustc.edu.cn');
-  for(var attempt=0;attempt<2;attempt++){
+  var mailto=encodeURIComponent('weichaohan@ustc.edu.cn');
+  var cands=null,fromOpenAlex=false;
+
+  // 1) Crossref（25 秒超时；Crossref 查询服务目前较慢但可用）
+  try{
+    var resp=await fetchWithTimeout('https://api.crossref.org/works?query.title='+encodeURIComponent(title)+'&rows=5&mailto='+mailto,25000);
+    if(resp.ok){var j=await resp.json();cands=crossrefToCandidates(((j.message||{}).items)||[]);}
+  }catch(e){/* 超时/网络错误 → 走 OpenAlex */}
+
+  // 2) OpenAlex 兜底：Crossref 失败、超时或无结果
+  if(!cands||!cands.length){
     try{
-      var resp=await fetch(url);
-      if(!resp.ok){if(attempt===0){await sleep(500);continue};res.error='Crossref 请求失败';return res}
-      var items=((await resp.json()).message||{}).items||[];
-      if(!items.length){res.error='未找到匹配记录';break}
-      // 预印本识别：DOI前缀 + 期刊名关键词
-      var isPre=function(item){
-        var d=(item.DOI||'').toLowerCase();
-        if(/^10\.(2139|48550|1101|31219)\//.test(d))return true;
-        var ct=((item['container-title']||[])[0]||'').toLowerCase();
-        return /preprint|ssrn|arxiv|biorxiv|research\s*square/.test(ct);
-      };
-      var best=null,bestScore=0,norm=[],pre=[];
-      items.forEach(function(item){var t=(item.title||[])[0]||'';if(!t)return;var s=matchScore(title,t);var e={doi:item.DOI,title:t,score:s,journal:(item['container-title']||[])[0]||null,year:(item.issued&&item.issued['date-parts']&&item.issued['date-parts'][0])?item.issued['date-parts'][0][0]:null};(isPre(item)?pre:norm).push(e)});
-      // 预印本规则：非预印本存在时优先，仅当有预印本被跳过时标记
-      var pool=norm.length?norm:pre;
-      if(norm.length&&pre.length)res.modified.push('优先正式版，跳过预印本');
-      pool.forEach(function(e){if(e.score>bestScore){bestScore=e.score;best=e}});
-      if(best&&bestScore>=50){
-        var cleanDoi=best.doi||'';
-        // 补充材料后缀规则
-        if(/^10\.\d{4,}\//.test(cleanDoi)){var stripped=cleanDoi.replace(/\.S\d{3}$/i,'');if(stripped!==cleanDoi){cleanDoi=stripped;res.modified.push('去除补充材料后缀')}}
-        // 德文版→国际版规则（Angewandte Chemie，年份≥1956）
-        if(/^10\.1002\/ange\./.test(cleanDoi)){var yr=best.year||0;if(yr>=1956){cleanDoi=cleanDoi.replace(/^10\.1002\/ange\./,'10.1002/anie.');res.modified.push('德文版转国际版')}}
-        res.doi=cleanDoi;res.matched_title=best.title;res.confidence=Math.round(bestScore*10)/10;res.is_found=true;res.journal=best.journal;res.year=best.year
-      }
-      else{res.error='无可靠匹配（最佳分数: '+Math.round(bestScore)+'/100）';if(best){res.matched_title=best.title;res.confidence=Math.round(bestScore*10)/10;res.journal=best.journal;res.year=best.year}}
-      break;
-    }catch(e){if(attempt===0){await sleep(500);continue};res.error='查询失败: '+e.message}
+      var oResp=await fetchWithTimeout('https://api.openalex.org/works?search='+encodeURIComponent(title)+'&per-page=5&mailto='+mailto,8000);
+      if(oResp.ok){var oj=await oResp.json();var oc=openalexToCandidates(oj.results||[]);if(oc.length){cands=oc;fromOpenAlex=true}}
+    }catch(e){}
   }
+
+  if(!cands){res.error='查询失败（Crossref 与 OpenAlex 均不可用）'}
+  else if(!cands.length){res.error='未找到匹配记录'}
+  else{if(fromOpenAlex)res.modified.push('数据来源：OpenAlex');applyCandidates(title,cands,res)}
+
   res.confidence_level=res.confidence>=90?'高':'低';
   DOI_CACHE[key]=JSON.parse(JSON.stringify(res));
   return res;
 }
+
+/* 并发查询：最多 3 条同时进行，结果按原顺序返回 */
 async function batchLookup(titles,onProgress,abortSignal){
-  var results=[],total=titles.length;
+  var total=titles.length,results=new Array(total),next=0,done=0;
   ST._partialResults=[];
-  for(var i=0;i<total;i++){
-    if(abortSignal&&abortSignal.aborted)throw new DOMException('Aborted','AbortError');
-    if(onProgress)onProgress(i+1,total,titles[i]);
-    var r=await lookupDOI(titles[i]);results.push(r);ST._partialResults=results.slice();
-    if(i<total-1)await sleep(300);
+  var concurrency=Math.min(3,total);
+  async function worker(){
+    while(true){
+      if(abortSignal&&abortSignal.aborted)throw new DOMException('Aborted','AbortError');
+      var i=next++;if(i>=total)return;
+      var r=await lookupDOI(titles[i]);
+      results[i]=r;done++;
+      ST._partialResults=results.filter(Boolean);
+      if(onProgress)onProgress(done,total,titles[i]);
+    }
   }
+  var workers=[];
+  for(var w=0;w<concurrency;w++)workers.push(worker());
+  await Promise.all(workers);
   return results;
 }
 
@@ -1134,7 +1179,7 @@ async function doLookup(){
   clearMsg('lookup-msg');$('lookup-prog').classList.remove('on');
   var btn=$('btn-lookup'),titles=getPreviewTitles();
   if(!titles.length){setMsg('lookup-msg','err','标题列表为空');return}
-  if(titles.length>100&&!confirm('共 '+titles.length+' 条，预计需要 '+Math.round(titles.length*.5)+' 秒左右。是否继续？'))return;
+  if(titles.length>100&&!confirm('共 '+titles.length+' 条，查询可能耗时较长，是否继续？'))return;
 
   // 新一轮查询：清空上次的搜索关键词
   ST.searchQuery='';var rs=$('result-search');if(rs)rs.value='';
@@ -1148,7 +1193,7 @@ async function doLookup(){
   try{
     var results=await batchLookup(titles,function(cur,total,title){
       var pct=Math.round(cur/total*100);updateProgress('lookup-bar-fill','lookup-status-text',pct,'查询中 '+cur+'/'+total);
-      $('lookup-count-text').textContent=Math.round((total-cur)*0.3)+'秒 剩余';
+      $('lookup-count-text').textContent='剩余 '+(total-cur)+' 条';
       btn.innerHTML='<span class="spin"></span>'+cur+'/'+total;
     },signal);
     updateProgress('lookup-bar-fill','lookup-status-text',100,'查询完成');$('lookup-count-text').textContent='';
