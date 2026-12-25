@@ -145,6 +145,15 @@ Smith J, Brown K. A Study on Machine Learning. Journal of AI, 2020
 
 ---
 
+## 近期更新
+
+- **2026-12-25**：中文标题自动去除并提示；新增「复制检索式前往 WoS 检索」；Excel 增加「需人工核对」工作表；结果表格可搜索、同一 DOI 重复匹配标「重复」；输入中已有 DOI 直接采用
+- **2026-12-14**：新增在线说明页（顶栏「简易说明」「完整说明」）；默认 API 改为校内平台
+
+完整更新记录：[docs/CHANGELOG.md](docs/CHANGELOG.md)
+
+---
+
 ## 六、碰到问题
 
 联系：韩同学　weichaohan@ustc.edu.cn
