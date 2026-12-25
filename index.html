@@ -385,8 +385,7 @@ Smith J, Brown K. A Study on Machine Learning Applications. Journal of AI, 2020,
   <div class="card-ttl" style="margin-top:24px">导出结果 <span class="t3" style="font-weight:400;font-size:12px">（Excel 含高置信度结果 + 需人工核对两个 sheet）</span></div>
   <div class="btn-row btns">
     <button class="btn btn-3" onclick="copyDOI()">复制全部 DOI</button>
-    <button class="btn btn-3" onclick="copyWoSQuery()" title="生成 DO=(...) 检索式，粘贴到 Web of Science 高级检索">复制 WoS 检索式</button>
-    <button class="btn btn-3" onclick="openWoSQuery()" title="复制检索式并打开 Web of Science 高级检索">去 WoS 检索</button>
+    <button class="btn btn-3" onclick="openWoSQuery()" title="复制 DO=(...) 检索式并打开 Web of Science 高级检索">去 WoS 检索</button>
     <button class="btn btn-3" id="btn-export" onclick="exportExcel()">下载 Excel</button>
     <button class="btn btn-4" onclick="goStep(2)">← 返回预览</button>
     <button class="btn btn-4" onclick="resetAll()">重新开始</button>
@@ -1271,20 +1270,6 @@ function copyDOI(){
 /* 生成 Web of Science 高级检索式：DO=("10.x" OR "10.y") */
 function buildWoSQuery(dois){
   return 'DO=('+dois.map(function(d){return '"'+d+'"'}).join(' OR ')+')';
-}
-function copyWoSQuery(){
-  var t=$('doi-output').textContent.trim();
-  if(!t){toast('无高置信度 DOI');return}
-  var dois=t.split('\n').map(function(s){return s.trim()}).filter(Boolean);
-  if(!dois.length){toast('无高置信度 DOI');return}
-  var q=buildWoSQuery(dois);
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(q).then(function(){toast('已复制 WoS 检索式（'+dois.length+' 条 DOI）')});
-  }else{
-    var ta=document.createElement('textarea');ta.value=q;document.body.appendChild(ta);ta.select();
-    try{document.execCommand('copy');toast('已复制 WoS 检索式（'+dois.length+' 条 DOI）')}catch(e){toast(q)}
-    document.body.removeChild(ta);
-  }
 }
 /* 复制检索式并打开 WoS 高级检索（WoS 不支持 URL 预填检索式，需粘贴） */
 function openWoSQuery(){
