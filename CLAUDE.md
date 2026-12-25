@@ -54,7 +54,7 @@ Key 优先级：前端高级设置（用户自填） > 后台默认（内网 `se
 ## 验证
 
 ```bash
-python tests/run.py            # 单元测试（40 项，CI 自动跑）
+python tests/run.py            # 单元测试（49 项，CI 自动跑）
 cat tests/CHECKLIST.md         # 手动测试清单
 python -m http.server 8080     # 本地预览
 ```
